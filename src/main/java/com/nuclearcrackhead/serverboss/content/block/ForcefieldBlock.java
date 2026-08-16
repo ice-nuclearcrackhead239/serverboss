@@ -1,88 +1,81 @@
 package com.nuclearcrackhead.serverboss.content.block;
 
-import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.block.*;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.BooleanProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Util;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.WorldView;
-import net.minecraft.world.tick.ScheduledTickView;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import net.minecraft.world.level.block.TransparentBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 
-public class ForcefieldBlock extends TransparentBlock implements Waterloggable {
-    public static final MapCodec<ForcefieldBlock> CODEC = createCodec(ForcefieldBlock::new);
-    public static final BooleanProperty WATERLOGGED = Properties.WATERLOGGED;
-    public static final BooleanProperty OPEN = Properties.OPEN;
+public class ForcefieldBlock extends TransparentBlock implements SimpleWaterloggedBlock {
+	public static final MapCodec<ForcefieldBlock> CODEC = simpleCodec(ForcefieldBlock::new);
 
-    public ForcefieldBlock(Settings settings) {
-        super(settings);
-        this.setDefaultState(this.getDefaultState()
-                .with(WATERLOGGED, false)
-                .with(OPEN, false)
-        );
-    }
+	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+	public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
 
-    @Override
-    public void appendTooltip(ItemStack itemStack, Item.TooltipContext context, List<Text> tooltip, TooltipType options) {
-        tooltip.add(Text.translatable("block.svbcr.forcefield.tooltip").formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable("block.svbcr.forcefield.tooltip2").formatted(Formatting.GRAY));
-    }
+	public ForcefieldBlock(BlockBehaviour.Properties properties) {
+		super(properties);
+		this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, false).setValue(OPEN, false));
+	}
 
-    private VoxelShape getForcefieldShape(Boolean open) {
-        return open ? VoxelShapes.empty() : VoxelShapes.fullCube();
-    }
+	@Override
+	public MapCodec<ForcefieldBlock> codec() {
+		return CODEC;
+	}
 
-    @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return getForcefieldShape(state.get(OPEN));
-    }
+	private VoxelShape getForcefieldShape(boolean open) {
+		return open ? Shapes.empty() : Shapes.block();
+	}
 
-    @Override
-    protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return getForcefieldShape(state.get(OPEN));
-    }
+	@Override
+	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return getForcefieldShape(state.getValue(OPEN));
+	}
 
-    @Override
-    protected BlockRenderType getRenderType(BlockState state) {
-        return state.get(OPEN) ? BlockRenderType.INVISIBLE : BlockRenderType.MODEL;
-    }
+	@Override
+	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return getForcefieldShape(state.getValue(OPEN));
+	}
 
-    @Nullable
-    @Override
-    public BlockState getPlacementState(ItemPlacementContext ctx) {
-        FluidState fluidState = ctx.getWorld().getFluidState(ctx.getBlockPos());
-        return Objects.requireNonNull(super.getPlacementState(ctx))
-                .with(WATERLOGGED, fluidState.isOf(Fluids.WATER))
-                .with(OPEN, false);
-    }
+	@Override
+	protected RenderShape getRenderShape(BlockState state) {
+		return state.getValue(OPEN) ? RenderShape.INVISIBLE : RenderShape.MODEL;
+	}
 
-    @Override
-    protected FluidState getFluidState(BlockState state) {
-        return (state.get(WATERLOGGED) && state.get(OPEN)) ? Fluids.WATER.getStill(true) : super.getFluidState(state);
-    }
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context) {
+		FluidState fluidState = context.getLevel().getFluidState(context.getClickedPos());
+		return super.getStateForPlacement(context).setValue(WATERLOGGED, fluidState.is(Fluids.WATER)).setValue(OPEN, false);
+	}
 
-    @Override
-    protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
-        builder.add(WATERLOGGED, OPEN);
-    }
+	@Override
+	protected FluidState getFluidState(BlockState state) {
+		return (state.getValue(WATERLOGGED) && state.getValue(OPEN)) ? Fluids.WATER.getSource(true) : super.getFluidState(state);
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(WATERLOGGED, OPEN);
+	}
 }

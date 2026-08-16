@@ -1,4 +1,5 @@
 {
+  "render_type": "minecraft:cutout",
   "parent": "svbcr:block/door_thin_bottom_left_open",
   "textures": {
     "all": "svbcr:block/demonic_gate"

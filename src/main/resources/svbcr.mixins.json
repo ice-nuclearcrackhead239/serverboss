@@ -1,9 +1,8 @@
 {
 	"required": true,
 	"package": "com.nuclearcrackhead.serverboss.mixin",
-	"compatibilityLevel": "JAVA_21",
+	"compatibilityLevel": "JAVA_25",
 	"mixins": [
-		"TitleMixin",
 		"LivingEntityMixin"
 	],
 	"injectors": {

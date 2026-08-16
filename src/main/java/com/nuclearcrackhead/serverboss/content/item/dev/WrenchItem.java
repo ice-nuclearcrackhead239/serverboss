@@ -1,24 +1,24 @@
 package com.nuclearcrackhead.serverboss.content.item.dev;
 
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 public class WrenchItem extends Item {
+	public WrenchItem(Item.Properties properties) {
+		super(properties);
+	}
 
-    public WrenchItem(Settings settings) {
-        super(settings);
-    }
-
-    @Override
-    public void appendTooltip(ItemStack itemStack, Item.TooltipContext context, List<Text> tooltip, TooltipType options) {
-        tooltip.add(Text.translatable("item.svbcr.wrench.tooltip").formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable("item.svbcr.wrench.tooltip2").formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable("item.svbcr.wrench.tooltip3").formatted(Formatting.GRAY));
-    }
-
+	@Override
+	public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
+		tooltip.accept(Component.translatable("item.svbcr.wrench.tooltip").withStyle(ChatFormatting.GRAY));
+		tooltip.accept(Component.translatable("item.svbcr.wrench.tooltip2").withStyle(ChatFormatting.GRAY));
+		tooltip.accept(Component.translatable("item.svbcr.wrench.tooltip3").withStyle(ChatFormatting.GRAY));
+	}
 }

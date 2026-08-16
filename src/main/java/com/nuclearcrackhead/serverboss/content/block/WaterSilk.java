@@ -1,41 +1,40 @@
-//
-// Source code recreated from a .class file by IntelliJ IDEA
-// (powered by FernFlower decompiler)
-//
-
 package com.nuclearcrackhead.serverboss.content.block;
 
 import com.mojang.serialization.MapCodec;
-import net.minecraft.block.*;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.vehicle.AbstractBoatEntity;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.IceBlock;
+import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
-public class WaterSilk extends PlantBlock {
-    public static final MapCodec<WaterSilk> CODEC = createCodec(WaterSilk::new);
-    protected static final VoxelShape SHAPE = Block.createCuboidShape((double)1.0F, (double)0.0F, (double)1.0F, (double)15.0F, (double)1.5F, (double)15.0F);
+public class WaterSilk extends VegetationBlock {
+	public static final MapCodec<WaterSilk> CODEC = simpleCodec(WaterSilk::new);
+	protected static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 1.5, 15.0);
 
-    public MapCodec<WaterSilk> getCodec() {
-        return CODEC;
-    }
+	public WaterSilk(BlockBehaviour.Properties properties) {
+		super(properties);
+	}
 
-    public WaterSilk(AbstractBlock.Settings settings) {
-        super(settings);
-    }
+	@Override
+	public MapCodec<WaterSilk> codec() {
+		return CODEC;
+	}
 
-    protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return SHAPE;
-    }
+	@Override
+	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return SHAPE;
+	}
 
-    protected boolean canPlantOnTop(BlockState floor, BlockView world, BlockPos pos) {
-        FluidState fluidState = world.getFluidState(pos);
-        FluidState fluidState2 = world.getFluidState(pos.up());
-        return (fluidState.getFluid() == Fluids.WATER || floor.getBlock() instanceof IceBlock) && fluidState2.getFluid() == Fluids.EMPTY;
-    }
+	@Override
+	protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
+		FluidState below = level.getFluidState(pos);
+		FluidState above = level.getFluidState(pos.above());
+		return (below.is(Fluids.WATER) || state.getBlock() instanceof IceBlock) && above.isEmpty();
+	}
 }

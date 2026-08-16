@@ -1,25 +1,30 @@
 package com.nuclearcrackhead.serverboss.registry;
 
 import com.nuclearcrackhead.serverboss.SVBCR;
-import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
-import net.minecraft.particle.SimpleParticleType;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.function.Supplier;
 
 public class ModParticles {
 
-    public static final SimpleParticleType AGONY_SOUL = FabricParticleTypes.simple();
-    public static final SimpleParticleType SOARING = FabricParticleTypes.simple();
-    public static final SimpleParticleType BOUNCE = FabricParticleTypes.simple();
-    public static final SimpleParticleType SPEED_BLAST = FabricParticleTypes.simple();
-    public static final SimpleParticleType HUB_FLAME = FabricParticleTypes.simple();
+	public static void init(IEventBus bus) {
+		PARTICLE_TYPES.register(bus);
+	}
 
-    public static void init() {
-        Registry.register(Registries.PARTICLE_TYPE, SVBCR.of("agony_soul"), AGONY_SOUL);
-        Registry.register(Registries.PARTICLE_TYPE, SVBCR.of("soaring"), SOARING);
-        Registry.register(Registries.PARTICLE_TYPE, SVBCR.of("bounce"), BOUNCE);
-        Registry.register(Registries.PARTICLE_TYPE, SVBCR.of("speedpad"), SPEED_BLAST);
-        Registry.register(Registries.PARTICLE_TYPE, SVBCR.of("hub_flame"), HUB_FLAME);
-    }
+	public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES =
+		DeferredRegister.create(BuiltInRegistries.PARTICLE_TYPE, SVBCR.MOD_ID);
 
+	public static final Supplier<SimpleParticleType> AGONY_SOUL = register("agony_soul");
+	public static final Supplier<SimpleParticleType> SOARING = register("soaring");
+	public static final Supplier<SimpleParticleType> BOUNCE = register("bounce");
+	public static final Supplier<SimpleParticleType> SPEED_BLAST = register("speedpad");
+	public static final Supplier<SimpleParticleType> HUB_FLAME = register("hub_flame");
+
+	private static Supplier<SimpleParticleType> register(String name) {
+		return PARTICLE_TYPES.register(name, () -> new SimpleParticleType(false));
+	}
 }

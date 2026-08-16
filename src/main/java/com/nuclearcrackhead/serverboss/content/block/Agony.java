@@ -1,95 +1,98 @@
 package com.nuclearcrackhead.serverboss.content.block;
 
+import com.mojang.serialization.MapCodec;
 import com.nuclearcrackhead.serverboss.registry.ModDamageTypes;
 import com.nuclearcrackhead.serverboss.registry.ModSounds;
-import net.minecraft.block.AbstractBlock;
-import net.minecraft.block.Block;
-import com.mojang.serialization.MapCodec;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.block.enums.Orientation;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.particle.DustParticleEffect;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.EnumProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.text.Text;
-import net.minecraft.util.BlockMirror;
-import net.minecraft.util.BlockRotation;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ColorHelper;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.FrontAndTop;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.ARGB;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
 import java.util.List;
+import java.util.function.Consumer;
 
 public class Agony extends Block {
-    private static final EnumProperty<Orientation> ORIENTATION;
-    public static final MapCodec<Agony> CODEC = createCodec(Agony::new);
-    protected static final VoxelShape SHAPE = Block.createCuboidShape(1.0F, 0.0F, 1.0F, 16.0F, 15.0F, 16.0F);
+	public static final MapCodec<Agony> CODEC = simpleCodec(Agony::new);
 
-    public MapCodec<Agony> getCodec() {
-        return CODEC;
-    }
+	private static final EnumProperty<FrontAndTop> ORIENTATION = BlockStateProperties.ORIENTATION;
 
-    public Agony(AbstractBlock.Settings settings) {
-        super(settings);
-    }
+	protected static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 16.0, 15.0, 16.0);
 
-    @Override
-    public void appendTooltip(ItemStack itemStack, Item.TooltipContext context, List<Text> tooltip, TooltipType options) {
-        tooltip.add(Text.translatable("block.svbcr.agony.tooltip").formatted(Formatting.GRAY));
-    }
+	public Agony(BlockBehaviour.Properties properties) {
+		super(properties);
+	}
 
-    protected VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return SHAPE;
-    }
+	@Override
+	public MapCodec<Agony> codec() {
+		return CODEC;
+	}
 
-    public void onSteppedOn(World world, BlockPos pos, BlockState state, Entity entity) {
-        if (entity instanceof LivingEntity livingEntity && world instanceof ServerWorld serverWorld) { //bypass check removed since i don't think it's supposed to not agony you if you sneak
-            livingEntity.damage(serverWorld, entity.getDamageSources().create(ModDamageTypes.AGONY_DAMAGE, null), livingEntity.getMaxHealth() / 7);
-            serverWorld.spawnParticles(new DustParticleEffect(ColorHelper.fromFloats(1, 1, 0, 0), 2), livingEntity.getPos().getX(), livingEntity.getPos().getY(), livingEntity.getPos().getZ(), 4, 0.2, 0, 0.2, 0);
-            if (!world.isClient && (livingEntity.hurtTime == 10)) {
-                world.playSound(null, pos, ModSounds.BLOCK_AGONY_ACTIVATE_FANGSNAP, SoundCategory.BLOCKS);
-                world.playSound(null, pos, ModSounds.BLOCK_AGONY_ACTIVATE_ZOMBIESTEP, SoundCategory.BLOCKS);
-            }
-        }
+	@Override
+	protected VoxelShape getCollisionShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, CollisionContext context) {
+		return SHAPE;
+	}
 
-        super.onSteppedOn(world, pos, state, entity);
-    }
+	@Override
+	public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
+		if (entity instanceof LivingEntity livingEntity && level instanceof ServerLevel serverLevel) {
+			livingEntity.hurtServer(serverLevel, entity.damageSources().source(ModDamageTypes.AGONY_DAMAGE, null), livingEntity.getMaxHealth() / 7);
+			serverLevel.sendParticles(new DustParticleOptions(ARGB.colorFromFloat(0f, 1f, 1f, 0f), 2), livingEntity.getX(), livingEntity.getY(), livingEntity.getZ(), 4, 0.2, 0, 0.2, 0);
+			if (!level.isClientSide() && (livingEntity.hurtTime == 10)) {
+				level.playSound(null, pos, ModSounds.BLOCK_AGONY_ACTIVATE_FANGSNAP.get(), SoundSource.BLOCKS);
+				level.playSound(null, pos, ModSounds.BLOCK_AGONY_ACTIVATE_ZOMBIESTEP.get(), SoundSource.BLOCKS);
+			}
+		}
 
-    public BlockState getPlacementState(ItemPlacementContext ctx) {
-        Direction direction = ctx.getPlayerLookDirection().getOpposite();
-        Direction direction2 = switch (direction) {
-            case DOWN -> ctx.getHorizontalPlayerFacing().getOpposite();
-            case UP -> ctx.getHorizontalPlayerFacing();
-            case NORTH, SOUTH, WEST, EAST -> Direction.UP;
-        };
-        return (this.getDefaultState().with(ORIENTATION, Orientation.byDirections(direction, direction2)));
-    }
+		super.stepOn(level, pos, state, entity);
+	}
 
-    protected BlockState rotate(BlockState state, BlockRotation rotation) {
-        return state.with(ORIENTATION, rotation.getDirectionTransformation().mapJigsawOrientation(state.get(ORIENTATION)));
-    }
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context) {
+		Direction front = context.getNearestLookingDirection().getOpposite();
+		Direction top;
+		switch (front) {
+			case DOWN -> top = context.getHorizontalDirection().getOpposite();
+			case UP -> top = context.getHorizontalDirection();
+			default -> top = Direction.UP;
+		}
+		return this.defaultBlockState().setValue(ORIENTATION, FrontAndTop.fromFrontAndTop(front, top));
+	}
 
-    protected BlockState mirror(BlockState state, BlockMirror mirror) {
-        return state.with(ORIENTATION, mirror.getDirectionTransformation().mapJigsawOrientation(state.get(ORIENTATION)));
-    }
+	@Override
+	protected BlockState rotate(BlockState state, Rotation rotation) {
+		return state.setValue(ORIENTATION, rotation.rotation().rotate(state.getValue(ORIENTATION)));
+	}
 
-    protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
-        builder.add(ORIENTATION);
-    }
+	@Override
+	protected BlockState mirror(BlockState state, Mirror mirror) {
+		return state.setValue(ORIENTATION, mirror.rotation().rotate(state.getValue(ORIENTATION)));
+	}
 
-    static {
-        ORIENTATION = Properties.ORIENTATION;
-    }
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(ORIENTATION);
+	}
 }

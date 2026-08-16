@@ -1,4 +1,5 @@
 {
+  "render_type": "minecraft:cutout",
 	"parent": "minecraft:block/cube_column_horizontal",
 	"textures": {
 		"end": "minecraft:block/obsidian",

@@ -3,160 +3,144 @@ package com.nuclearcrackhead.serverboss.content.block;
 import com.mojang.serialization.MapCodec;
 import com.nuclearcrackhead.serverboss.registry.ModBlocks;
 import com.nuclearcrackhead.serverboss.registry.ModSounds;
-import net.minecraft.advancement.criterion.Criteria;
-import net.minecraft.block.*;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.TntEntity;
-import net.minecraft.entity.vehicle.AbstractBoatEntity;
-import net.minecraft.entity.vehicle.AbstractMinecartEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.particle.BlockStateParticleEffect;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.World;
-import com.nuclearcrackhead.serverboss.SVBCR;
+import net.minecraft.ChatFormatting;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HalfTransparentBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
 
-public class Sludge extends TranslucentBlock {
-    public static final MapCodec<Sludge> CODEC = createCodec(Sludge::new);
-    private static final double field_31101 = 0.13;
-    private static final double field_31102 = 0.08;
-    private static final double field_31103 = 0.05;
-    private static final int TICKS_PER_SECOND = 20;
-    protected static final VoxelShape SHAPE = Block.createCuboidShape((double)1.0F, (double)0.0F, (double)1.0F, (double)15.0F, (double)15.0F, (double)15.0F);
-    protected static final VoxelShape LINESHAPE = Block.createCuboidShape(0.0, -1.0, 0.0, 16.0, 15.0, 16.0);
+public class Sludge extends HalfTransparentBlock {
+	public static final MapCodec<Sludge> CODEC = simpleCodec(Sludge::new);
 
-    public MapCodec<Sludge> getCodec() {
-        return CODEC;
-    }
+	protected static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 15.0, 15.0);
+	protected static final VoxelShape LINESHAPE = Block.box(0.0, -1.0, 0.0, 16.0, 15.0, 16.0);
 
-    public Sludge(AbstractBlock.Settings settings) {
-        super(settings);
-    }
+	public Sludge(BlockBehaviour.Properties properties) {
+		super(properties);
+	}
 
-    @Override
-    public void appendTooltip(ItemStack itemStack, Item.TooltipContext context, List<Text> tooltip, TooltipType options) {
-        tooltip.add(Text.translatable("block.svbcr.sludge.tooltip").formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable("block.svbcr.sludge.tooltip2").formatted(Formatting.GRAY));
-    }
+	@Override
+	public MapCodec<Sludge> codec() {
+		return CODEC;
+	}
 
-    private static boolean hasSludgeEffects(Entity entity) {
-        return entity instanceof LivingEntity || entity instanceof AbstractMinecartEntity || entity instanceof TntEntity || entity instanceof AbstractBoatEntity;
-    }
+	private static boolean hasSludgeEffects(Entity entity) {
+		return entity instanceof LivingEntity || entity instanceof AbstractMinecart || entity instanceof PrimedTnt || entity instanceof AbstractBoat;
+	}
 
-    protected VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return SHAPE;
-    }
+	@Override
+	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return SHAPE;
+	}
 
-    @Override
-    protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return LINESHAPE;
-    }
+	@Override
+	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return LINESHAPE;
+	}
 
-    /*public void onLandedUpon(World world, BlockState state, BlockPos pos, Entity entity, float fallDistance) {
-        entity.playSound(SoundEvents.BLOCK_HONEY_BLOCK_SLIDE, 1.0F, 1.0F);
-        if (!world.isClient) {
-            world.sendEntityStatus(entity, (byte)54);
-        }
+	@Override
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
+		if (this.isSliding(pos, entity)) {
+			this.triggerAdvancement(entity, pos);
+			this.updateSlidingVelocity(entity);
+			this.addCollisionEffects(level, entity);
+		}
 
-        if (entity.handleFallDamage(fallDistance, 0.2F, world.getDamageSources().fall())) {
-            entity.playSound(this.soundGroup.getFallSound(), this.soundGroup.getVolume() * 0.5F, this.soundGroup.getPitch() * 0.75F);
-        }
+		super.entityInside(state, level, pos, entity, effectApplier, isPrecise);
+	}
 
-    } */
+	private static double method_65067(double d) {
+		return d / 0.98 + 0.08;
+	}
 
-    protected void onEntityCollision(BlockState state, World world, BlockPos pos, Entity entity) {
-        if (this.isSliding(pos, entity)) {
-            this.triggerAdvancement(entity, pos);
-            this.updateSlidingVelocity(entity);
-            this.addCollisionEffects(world, entity);
-        }
+	private static double method_65068(double d) {
+		return (d - 0.08) * 0.98;
+	}
 
-        super.onEntityCollision(state, world, pos, entity);
-    }
+	private boolean isSliding(BlockPos pos, Entity entity) {
+		if (entity.onGround()) {
+			return false;
+		} else if (entity.getY() > (double) pos.getY() + 0.9375 - 1.0E-7) {
+			return false;
+		} else if (method_65067(entity.getDeltaMovement().y) >= -0.08) {
+			return false;
+		} else {
+			double d = Math.abs((double) pos.getX() + 0.5 - entity.getX());
+			double e = Math.abs((double) pos.getZ() + 0.5 - entity.getZ());
+			double f = 0.4375 + (double) (entity.getBbWidth() / 2.0F);
+			return d + 1.0E-7 > f || e + 1.0E-7 > f;
+		}
+	}
 
-    private static double method_65067(double d) {
-        return d / (double)0.98F + 0.08;
-    }
+	private void triggerAdvancement(Entity entity, BlockPos pos) {
+		if (entity instanceof ServerPlayer serverPlayer && entity.level().getGameTime() % 20L == 0L) {
+			CriteriaTriggers.HONEY_BLOCK_SLIDE.trigger(serverPlayer, entity.level().getBlockState(pos));
+		}
+	}
 
-    private static double method_65068(double d) {
-        return (d - 0.08) * (double)0.98F;
-    }
+	private void updateSlidingVelocity(Entity entity) {
+		Vec3 velocity = entity.getDeltaMovement();
+		if (method_65067(entity.getDeltaMovement().y) < -0.13) {
+			double d = -0.05 / method_65067(entity.getDeltaMovement().y);
+			entity.setDeltaMovement(new Vec3(velocity.x * d, method_65068(-0.05), velocity.z * d));
+		} else {
+			entity.setDeltaMovement(new Vec3(velocity.x, method_65068(-0.05), velocity.z));
+		}
 
-    private boolean isSliding(BlockPos pos, Entity entity) {
-        if (entity.isOnGround()) {
-            return false;
-        } else if (entity.getY() > (double)pos.getY() + (double)0.9375F - 1.0E-7) {
-            return false;
-        } else if (method_65067(entity.getVelocity().y) >= -0.08) {
-            return false;
-        } else {
-            double d = Math.abs((double)pos.getX() + (double)0.5F - entity.getX());
-            double e = Math.abs((double)pos.getZ() + (double)0.5F - entity.getZ());
-            double f = (double)0.4375F + (double)(entity.getWidth() / 2.0F);
-            return d + 1.0E-7 > f || e + 1.0E-7 > f;
-        }
-    }
+		entity.resetFallDistance();
+	}
 
-    private void triggerAdvancement(Entity entity, BlockPos pos) {
-        if (entity instanceof ServerPlayerEntity && entity.getWorld().getTime() % 20L == 0L) {
-            Criteria.SLIDE_DOWN_BLOCK.trigger((ServerPlayerEntity)entity, entity.getWorld().getBlockState(pos));
-        }
+	private void addCollisionEffects(Level level, Entity entity) {
+		if (hasSludgeEffects(entity)) {
+			if (level.getRandom().nextInt(5) == 0) {
+				entity.playSound(ModSounds.BLOCK_SLUDGE_SLIDE.get(), 1.0F, 0.75F);
+			}
 
-    }
+			if (level.isClientSide() && level.getRandom().nextInt(5) == 0) {
+				addRegularParticles(entity);
+			}
+		}
+	}
 
-    private void updateSlidingVelocity(Entity entity) {
-        Vec3d vec3d = entity.getVelocity();
-        if (method_65067(entity.getVelocity().y) < -0.13) {
-            double d = -0.05 / method_65067(entity.getVelocity().y);
-            entity.setVelocity(new Vec3d(vec3d.x * d, method_65068(-0.05), vec3d.z * d));
-        } else {
-            entity.setVelocity(new Vec3d(vec3d.x, method_65068(-0.05), vec3d.z));
-        }
+	public static void addRegularParticles(Entity entity) {
+		addParticles(entity, 5);
+	}
 
-        entity.onLanding();
-    }
+	public static void addRichParticles(Entity entity) {
+		addParticles(entity, 10);
+	}
 
-    private void addCollisionEffects(World world, Entity entity) {
-        if (hasSludgeEffects(entity)) {
-            if (world.random.nextInt(5) == 0) {
-                entity.playSound(ModSounds.BLOCK_SLUDGE_SLIDE, 1.0F, 0.75F);
-            }
+	private static void addParticles(Entity entity, int count) {
+		if (entity.level().isClientSide()) {
+			BlockState blockState = ModBlocks.SLUDGE.get().defaultBlockState();
 
-            if (world.isClient && world.random.nextInt(5) == 0) {
-		addRegularParticles(entity);
-            }
-        }
-
-    }
-
-    public static void addRegularParticles(Entity entity) {
-        addParticles(entity, 5);
-    }
-
-    public static void addRichParticles(Entity entity) {
-        addParticles(entity, 10);
-    }
-
-    private static void addParticles(Entity entity, int count) {
-        if (entity.getWorld().isClient) {
-            BlockState blockState = ModBlocks.SLUDGE.getDefaultState();
-
-            for(int i = 0; i < count; ++i) {
-                entity.getWorld().addParticle(new BlockStateParticleEffect(ParticleTypes.BLOCK, blockState), entity.getX(), entity.getY(), entity.getZ(), (double)0.0F, (double)0.0F, (double)0.0F);
-            }
-
-        }
-    }
+			for (int i = 0; i < count; ++i) {
+				entity.level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, blockState), entity.getX(), entity.getY(), entity.getZ(), 0.0, 0.0, 0.0);
+			}
+		}
+	}
 }

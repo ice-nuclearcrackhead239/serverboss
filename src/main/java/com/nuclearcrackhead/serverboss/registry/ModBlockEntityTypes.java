@@ -1,28 +1,56 @@
 package com.nuclearcrackhead.serverboss.registry;
 
-import net.minecraft.block.entity.BlockEntityType;
+import com.nuclearcrackhead.serverboss.SVBCR;
 import com.nuclearcrackhead.serverboss.content.block.*;
-import net.minecraft.registry.*;
-import net.minecraft.util.Identifier;
-import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.function.Supplier;
 
 public class ModBlockEntityTypes {
-	public static <T extends BlockEntityType<?>> T register(String path, T blockEntityType) {
-		return Registry.register(Registries.BLOCK_ENTITY_TYPE, Identifier.of("svbcr", path), blockEntityType);
+
+	public static void init(IEventBus bus) {
+		REGISTRY.register(bus);
 	}
-	
-	public static final BlockEntityType<SpikeBlockEntity> SPIKE_BLOCK = register("spike_block", FabricBlockEntityTypeBuilder.create(SpikeBlockEntity::new, ModBlocks.SPIKE_BLOCK).build());
-	public static final BlockEntityType<RoomBlockEntity> ROOM_BLOCK = register("room_block", FabricBlockEntityTypeBuilder.create(RoomBlockEntity::new, ModBlocks.ROOM_BLOCK).build());
-	public static final BlockEntityType<BlackstonePedestalEntity> BLACKSTONE_PEDESTAL = register("blackstone_pedestal", FabricBlockEntityTypeBuilder.create(BlackstonePedestalEntity::new, ModBlocks.BLACKSTONE_PEDESTAL).build());
 
-	public static final BlockEntityType<RdTree> RD_TREE = register("rd_tree", FabricBlockEntityTypeBuilder.create(RdTree::new, ModBlocks.RD_TREE).build());
+	public static final DeferredRegister<BlockEntityType<?>> REGISTRY =
+		DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, SVBCR.MOD_ID);
 
-	public static final BlockEntityType<SpaceBlockEntity> SPACE_BLOCK_ENTITY = register("space_block_entity", FabricBlockEntityTypeBuilder.create(SpaceBlockEntity::new, ModBlocks.SHADER_SPACE).build());
-	public static final BlockEntityType<InvertBlockEntity> INVERT_BLOCK_ENTITY = register("invert_block_entity", FabricBlockEntityTypeBuilder.create(InvertBlockEntity::new, ModBlocks.SHADER_INVERT).build());
+	public static final Supplier<BlockEntityType<SpikeBlockEntity>> SPIKE_BLOCK = register("spike_block",
+		() -> new BlockEntityType<>(SpikeBlockEntity::new, ModBlocks.SPIKE_BLOCK.get())
+	);
 
+	public static final Supplier<BlockEntityType<RoomBlockEntity>> ROOM_BLOCK = register("room_block",
+		() -> new BlockEntityType<>(RoomBlockEntity::new, ModBlocks.ROOM_BLOCK.get())
+	);
 
-	public static final BlockEntityType<BouncePadBlockEntity> BOUNCE_PAD = register("bounce_pad", FabricBlockEntityTypeBuilder.create(BouncePadBlockEntity::new, ModBlocks.BOUNCE_PAD).build());
-	public static final BlockEntityType<SpeedPadBlockEntity> SPEED_PAD = register("speed_pad", FabricBlockEntityTypeBuilder.create(SpeedPadBlockEntity::new, ModBlocks.SPEED_PAD).build());
+	public static final Supplier<BlockEntityType<BlackstonePedestalEntity>> BLACKSTONE_PEDESTAL = register("blackstone_pedestal",
+		() -> new BlockEntityType<>(BlackstonePedestalEntity::new, ModBlocks.BLACKSTONE_PEDESTAL.get())
+	);
 
-	public static void init() {}
+	public static final Supplier<BlockEntityType<RdTree>> RD_TREE = register("rd_tree",
+		() -> new BlockEntityType<>(RdTree::new, ModBlocks.RD_TREE.get())
+	);
+
+	public static final Supplier<BlockEntityType<SpaceBlockEntity>> SPACE_BLOCK_ENTITY = register("space_block_entity",
+		() -> new BlockEntityType<>(SpaceBlockEntity::new, ModBlocks.SHADER_SPACE.get())
+	);
+
+	public static final Supplier<BlockEntityType<InvertBlockEntity>> INVERT_BLOCK_ENTITY = register("invert_block_entity",
+		() -> new BlockEntityType<>(InvertBlockEntity::new, ModBlocks.SHADER_INVERT.get())
+	);
+
+	public static final Supplier<BlockEntityType<BouncePadBlockEntity>> BOUNCE_PAD = register("bounce_pad",
+		() -> new BlockEntityType<>(BouncePadBlockEntity::new, ModBlocks.BOUNCE_PAD.get())
+	);
+
+	public static final Supplier<BlockEntityType<SpeedPadBlockEntity>> SPEED_PAD = register("speed_pad",
+		() -> new BlockEntityType<>(SpeedPadBlockEntity::new, ModBlocks.SPEED_PAD.get())
+	);
+
+	private static <T extends net.minecraft.world.level.block.entity.BlockEntity> Supplier<BlockEntityType<T>> register(String name, Supplier<BlockEntityType<T>> supplier) {
+		return REGISTRY.register(name, supplier);
+	}
 }

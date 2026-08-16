@@ -1,8 +1,8 @@
 package com.nuclearcrackhead.serverboss.content.block;
 
-import net.minecraft.util.StringIdentifiable;
+import net.minecraft.util.StringRepresentable;
 
-public enum RoomBlockMode implements StringIdentifiable {
+public enum RoomBlockMode implements StringRepresentable {
 	NORMAL("normal"),
 	SECRET("secret"),
 	DROP("drop"),
@@ -13,11 +13,12 @@ public enum RoomBlockMode implements StringIdentifiable {
 
 	public final String name;
 
-	private RoomBlockMode(final String name) {
+	RoomBlockMode(final String name) {
 		this.name = name;
 	}
 
-	public String asString() {
+	@Override
+	public String getSerializedName() {
 		return name;
 	}
 }

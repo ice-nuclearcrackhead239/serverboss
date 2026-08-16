@@ -1,117 +1,138 @@
 package com.nuclearcrackhead.serverboss.registry;
 
 import com.nuclearcrackhead.serverboss.SVBCR;
-import com.nuclearcrackhead.serverboss.content.item.dev.*;
-import com.nuclearcrackhead.serverboss.content.item.*;
-import net.minecraft.block.Block;
-import net.minecraft.item.*;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Direction;
-
-import java.util.function.BiFunction;
-import java.util.function.Function;
-
-import static com.nuclearcrackhead.serverboss.registry.ModFluids.RADIOACTIVE_STILL;
-
+import com.nuclearcrackhead.serverboss.content.item.dev.ForcefieldBellItem;
+import com.nuclearcrackhead.serverboss.content.item.dev.WrenchItem;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.DoubleHighBlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PlaceOnWaterBlockItem;
+import net.minecraft.world.item.StandingAndWallBlockItem;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public class ModItems {
 
-    public static void init() {
-        //Registry.register(Registries.ITEM, SVBCR.of("axemachine_spawn_egg"), AXEMACHINE_SPAWN_EGG);
-    }
+	public static void init(IEventBus bus) {
+		ITEMS.register(bus);
+	}
 
-    public static final Item EXAMPLE_ITEM = register("example_item", ExampleItem::new,
-            new Item.Settings()
-    );
-    public static final Item GCP_DOT_TESTING_ITEM = register("gcp_dot_testing_item", GcpDotTestingItem::new,
-            new Item.Settings()
-    );
-    public static final Item RADIOACTIVE_BUCKET = register("radioactive_bucket",
-            settings -> new BucketItem(RADIOACTIVE_STILL, settings),
-            new Item.Settings().recipeRemainder(Items.BUCKET).maxCount(1)
-    );
+	public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(SVBCR.MOD_ID);
 
-    //public static final Item AXEMACHINE_SPAWN_EGG = new SpawnEggItem(ModEntities.AXEMACHINE, 0xff0000, 0x0000ff, new Item.Settings());
-    // ↑ dont do that. it will crash t he game on initialization -mikii/adenator
-    /*public static final Item AXEMACHINE_SPAWN_EGG = register("axemachine_spawn_egg", //original primary 3a363a
-            settings -> new SpawnEggItem(ModEntities.AXEMACHINE, 0xffffff, 0x5b0000, settings), new Item.Settings()
-    );
-    public static final Item BATTERY_SPAWN_EGG = register("battery_spawn_egg",
-            settings -> new SpawnEggItem(ModEntities.BATTERY, 0xFFFFFF, 0xFF00FF, settings), new Item.Settings()
-    );*/
+	public static final DeferredItem<BucketItem> RADIOACTIVE_BUCKET = ITEMS.registerItem("radioactive_bucket",
+		props -> new BucketItem(ModFluids.RADIOACTIVE_SOURCE.get(), props),
+		props -> props.craftRemainder(Items.BUCKET).stacksTo(1)
+	);
 
-    //blocks that don't already have an associated item
-    public static final Item WATER_SILK = register("water_silk", settings -> new PlaceableOnWaterItem(ModBlocks.WATER_SILK, settings), new Item.Settings());
-    public static final Item CRIMSON_STALKS = register("crimson_stalks", settings -> new TallBlockItem(ModBlocks.CRIMSON_STALKS, settings), new Item.Settings());
-    public static final Item WARPED_STALKS = register("warped_stalks", settings -> new TallBlockItem(ModBlocks.WARPED_STALKS, settings), new Item.Settings());
-    public static final Item DEMONIC_GATE = register("demonic_gate", settings -> new TallBlockItem(ModBlocks.DEMONIC_GATE, settings), new Item.Settings());
+	public static final DeferredItem<PlaceOnWaterBlockItem> WATER_SILK = ITEMS.registerItem("water_silk",
+		props -> new PlaceOnWaterBlockItem(ModBlocks.WATER_SILK.get(), props)
+	);
 
-    public static final Item PROP_RD_TREE = register("prop_rd_tree", settings -> new BlockItem(ModBlocks.RD_TREE, settings), new Item.Settings());
+	public static final DeferredItem<DoubleHighBlockItem> CRIMSON_STALKS = ITEMS.registerItem("crimson_stalks",
+		props -> new DoubleHighBlockItem(ModBlocks.CRIMSON_STALKS.get(), props)
+	);
 
-    public static final Item SHADER_SPACE = register("shader_space", settings -> new BlockItem(ModBlocks.SHADER_SPACE, settings), new Item.Settings());
-    public static final Item SHADER_INVERT = register("shader_invert", settings -> new BlockItem(ModBlocks.SHADER_INVERT, settings), new Item.Settings());
+	public static final DeferredItem<DoubleHighBlockItem> WARPED_STALKS = ITEMS.registerItem("warped_stalks",
+		props -> new DoubleHighBlockItem(ModBlocks.WARPED_STALKS.get(), props)
+	);
 
-    public static final Item RD_TREE = register("rd_tree", settings -> new BlockItem(ModBlocks.RD_TREE, settings), new Item.Settings());
-    public static final Item PROP_TRASH = register("prop_trash", settings -> new BlockItem(ModBlocks.TRASH, settings), new Item.Settings());
-    public static final Item LARGE_TORCH = register("large_torch", settings -> new BlockItem(ModBlocks.LARGE_TORCH, settings), new Item.Settings());
-    public static final Item PROP_TRASH_SPREAD = register("prop_trash_spread", settings -> new BlockItem(ModBlocks.TRASH_SPREAD, settings), new Item.Settings());
-    public static final Item PROP_DRIFTWOOD = register("prop_driftwood", settings -> new BlockItem(ModBlocks.DRIFTWOOD, settings), new Item.Settings());
-    public static final Item PROP_DUST = register("prop_dust", settings -> new BlockItem(ModBlocks.DUST, settings), new Item.Settings());
-    public static final Item PROP_PUDDLE = register("prop_puddle", settings -> new BlockItem(ModBlocks.PUDDLE, settings), new Item.Settings());
-    public static final Item PROP_GRAVEL_PATCH = register("prop_gravel_patch", settings -> new BlockItem(ModBlocks.GRAVEL_PATCH, settings), new Item.Settings());
-    public static final Item PROP_PEBBLES = register("prop_pebbles", settings -> new BlockItem(ModBlocks.PEBBLES, settings), new Item.Settings());
-    public static final Item HUB_TORCH = register(ModBlocks.HUB_TORCH, ((block, settings) -> new VerticallyAttachableBlockItem( block, ModBlocks.HUB_WALL_TORCH, Direction.DOWN, settings)));
+	public static final DeferredItem<DoubleHighBlockItem> DEMONIC_GATE = ITEMS.registerItem("demonic_gate",
+		props -> new DoubleHighBlockItem(ModBlocks.DEMONIC_GATE.get(), props)
+	);
 
-    public static final Item GLOWING_MUSHROOMS = register("glowing_mushrooms", settings -> new BlockItem(ModBlocks.GLOWING_MUSHROOMS, settings), new Item.Settings());
+	public static final DeferredItem<BlockItem> PROP_RD_TREE = ITEMS.registerItem("prop_rd_tree",
+		props -> new BlockItem(ModBlocks.RD_TREE.get(), props)
+	);
 
-    public static final Item WATER_LILY = register("water_lily", settings -> new PlaceableOnWaterItem(ModBlocks.WATER_LILY, settings), new Item.Settings());
+	public static final DeferredItem<BlockItem> SHADER_SPACE = ITEMS.registerItem("shader_space",
+		props -> new BlockItem(ModBlocks.SHADER_SPACE.get(), props)
+	);
 
-    public static final Item FLESH_POLYP = register("flesh_polyp", settings -> new BlockItem(ModBlocks.FLESH_POLYP, settings), new Item.Settings());
-    public static final Item FLESH_PUSTULE = register("flesh_pustule", settings -> new BlockItem(ModBlocks.FLESH_PUSTULE, settings), new Item.Settings());
-    public static final Item FLESH_CAPILLARIES = register("flesh_capillaries", settings -> new BlockItem(ModBlocks.FLESH_CAPILLARIES, settings), new Item.Settings());
+	public static final DeferredItem<BlockItem> SHADER_INVERT = ITEMS.registerItem("shader_invert",
+		props -> new BlockItem(ModBlocks.SHADER_INVERT.get(), props)
+	);
 
-    public static final Item MYCELIA = register("mycelia", settings -> new BlockItem(ModBlocks.MYCELIA, settings), new Item.Settings());
-    public static final Item MYCELIAL_EYE = register("mycelial_eye", settings -> new BlockItem(ModBlocks.MYCELIAL_EYE, settings), new Item.Settings());
-    public static final Item MYCELIA_BLOOM = register("mycelia_bloom", settings -> new BlockItem(ModBlocks.MYCELIA_BLOOM, settings), new Item.Settings());
-    public static final Item MYCELIA_STALKS = register("mycelia_stalks", settings -> new BlockItem(ModBlocks.MYCELIA_STALKS, settings), new Item.Settings());
+	public static final DeferredItem<BlockItem> RD_TREE = ITEMS.registerItem("rd_tree",
+		props -> new BlockItem(ModBlocks.RD_TREE.get(), props)
+	);
 
-    // dev tool items -mikii/adenator
-    public static final Item DEV_WRENCH = register("wrench", WrenchItem::new, new Item.Settings().maxCount(1));
-    public static final Item DEV_FORCEFIELD_BELL = register("forcefield_bell", ForcefieldBellItem::new, new Item.Settings().maxCount(1).useCooldown(2.0F));
+	public static final DeferredItem<BlockItem> PROP_TRASH = ITEMS.registerItem("prop_trash",
+		props -> new BlockItem(ModBlocks.TRASH.get(), props)
+	);
 
-    // GUNS YEE HAW
-    public static final Item PISTOL = register("pistol", Pistol::new, new Item.Settings());
+	public static final DeferredItem<BlockItem> LARGE_TORCH = ITEMS.registerItem("large_torch",
+		props -> new BlockItem(ModBlocks.LARGE_TORCH.get(), props)
+	);
 
-    public static Item register(Block block, BiFunction<Block, Item.Settings, Item> factory) {
-        return register(block, factory, new Item.Settings());
-    }
+	public static final DeferredItem<BlockItem> PROP_TRASH_SPREAD = ITEMS.registerItem("prop_trash_spread",
+		props -> new BlockItem(ModBlocks.TRASH_SPREAD.get(), props)
+	);
 
-    public static Item register(Block block, BiFunction<Block, Item.Settings, Item> factory, Item.Settings settings) {
-        return register((RegistryKey)keyOf(block.getRegistryEntry().registryKey()), (Function)((itemSettings) -> (Item)factory.apply(block, (Item.Settings) itemSettings)), settings.useBlockPrefixedTranslationKey());
-    }
+	public static final DeferredItem<BlockItem> PROP_DRIFTWOOD = ITEMS.registerItem("prop_driftwood",
+		props -> new BlockItem(ModBlocks.DRIFTWOOD.get(), props)
+	);
 
-    private static RegistryKey<Item> keyOf(RegistryKey<Block> blockKey) {
-        return RegistryKey.of(RegistryKeys.ITEM, blockKey.getValue());
-    }
+	public static final DeferredItem<BlockItem> PROP_DUST = ITEMS.registerItem("prop_dust",
+		props -> new BlockItem(ModBlocks.DUST.get(), props)
+	);
 
-    public static Item register(RegistryKey<Item> key, Function<Item.Settings, Item> factory, Item.Settings settings) {
-        Item item = (Item)factory.apply(settings.registryKey(key));
-        if (item instanceof BlockItem blockItem) {
-            blockItem.appendBlocks(Item.BLOCK_ITEMS, item);
-        }
+	public static final DeferredItem<BlockItem> PROP_PUDDLE = ITEMS.registerItem("prop_puddle",
+		props -> new BlockItem(ModBlocks.PUDDLE.get(), props)
+	);
 
-        return (Item)Registry.register(Registries.ITEM, key, item);
-    }
+	public static final DeferredItem<BlockItem> PROP_GRAVEL_PATCH = ITEMS.registerItem("prop_gravel_patch",
+		props -> new BlockItem(ModBlocks.GRAVEL_PATCH.get(), props)
+	);
 
-    public static Item register(String path, Function<Item.Settings, Item> function, Item.Settings settings) {
-        Identifier id = SVBCR.of(path);
-        RegistryKey<Item> key = RegistryKey.of(RegistryKeys.ITEM, id);
-        settings = settings.registryKey(key);
-        return Registry.register(Registries.ITEM, key, function.apply(settings));
-    }
+	public static final DeferredItem<BlockItem> PROP_PEBBLES = ITEMS.registerItem("prop_pebbles",
+		props -> new BlockItem(ModBlocks.PEBBLES.get(), props)
+	);
 
+	public static final DeferredItem<StandingAndWallBlockItem> HUB_TORCH = ITEMS.registerItem("hub_torch",
+		props -> new StandingAndWallBlockItem(ModBlocks.HUB_TORCH.get(), ModBlocks.HUB_WALL_TORCH.get(), Direction.DOWN, props)
+	);
+
+	public static final DeferredItem<BlockItem> GLOWING_MUSHROOMS = ITEMS.registerItem("glowing_mushrooms",
+		props -> new BlockItem(ModBlocks.GLOWING_MUSHROOMS.get(), props)
+	);
+
+	public static final DeferredItem<PlaceOnWaterBlockItem> WATER_LILY = ITEMS.registerItem("water_lily",
+		props -> new PlaceOnWaterBlockItem(ModBlocks.WATER_LILY.get(), props)
+	);
+
+	public static final DeferredItem<BlockItem> FLESH_POLYP = ITEMS.registerItem("flesh_polyp",
+		props -> new BlockItem(ModBlocks.FLESH_POLYP.get(), props)
+	);
+
+	public static final DeferredItem<BlockItem> FLESH_PUSTULE = ITEMS.registerItem("flesh_pustule",
+		props -> new BlockItem(ModBlocks.FLESH_PUSTULE.get(), props)
+	);
+
+	public static final DeferredItem<BlockItem> FLESH_CAPILLARIES = ITEMS.registerItem("flesh_capillaries",
+		props -> new BlockItem(ModBlocks.FLESH_CAPILLARIES.get(), props)
+	);
+
+	public static final DeferredItem<BlockItem> MYCELIA = ITEMS.registerItem("mycelia",
+		props -> new BlockItem(ModBlocks.MYCELIA.get(), props)
+	);
+
+	public static final DeferredItem<BlockItem> MYCELIAL_EYE = ITEMS.registerItem("mycelial_eye",
+		props -> new BlockItem(ModBlocks.MYCELIAL_EYE.get(), props)
+	);
+
+	public static final DeferredItem<BlockItem> MYCELIA_BLOOM = ITEMS.registerItem("mycelia_bloom",
+		props -> new BlockItem(ModBlocks.MYCELIA_BLOOM.get(), props)
+	);
+
+	public static final DeferredItem<BlockItem> MYCELIA_STALKS = ITEMS.registerItem("mycelia_stalks",
+		props -> new BlockItem(ModBlocks.MYCELIA_STALKS.get(), props)
+	);
+
+	public static final DeferredItem<WrenchItem> DEV_WRENCH = ITEMS.registerItem("wrench", WrenchItem::new, props -> props.stacksTo(1));
+
+	public static final DeferredItem<ForcefieldBellItem> DEV_FORCEFIELD_BELL = ITEMS.registerItem("forcefield_bell", ForcefieldBellItem::new, props -> props.stacksTo(1).useCooldown(2.0F));
 }

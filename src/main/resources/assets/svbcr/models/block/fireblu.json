@@ -1,4 +1,5 @@
 {
+  "render_type": "minecraft:cutout",
 	"parent": "svbcr:block/cube_all_e",
 	"textures": {
 		"all": "svbcr:block/forbidden_wallpaper",

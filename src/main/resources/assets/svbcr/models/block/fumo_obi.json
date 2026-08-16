@@ -1,4 +1,5 @@
 {
+  "render_type": "minecraft:cutout",
 	"parent": "svbcr:block/fumo_generic",
 	"textures": {
 		"0": "svbcr:block/fumos/fumo_obi",

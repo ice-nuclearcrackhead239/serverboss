@@ -1,19 +1,12 @@
 package com.nuclearcrackhead.serverboss.content.block;
 
 import com.nuclearcrackhead.serverboss.registry.ModBlockEntityTypes;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
-public class SpaceBlockEntity extends BlockEntity{
-	public static final int field_31348 = 0;
-	public static final int field_31349 = 1;
-	public static final int field_31350 = 0;
-	public static final int field_31351 = 1;
-
-
+public class SpaceBlockEntity extends BlockEntity {
 	public SpaceBlockEntity(BlockPos pos, BlockState state) {
-		super(ModBlockEntityTypes.SPACE_BLOCK_ENTITY, pos, state);
+		super(ModBlockEntityTypes.SPACE_BLOCK_ENTITY.get(), pos, state);
 	}
 }
-

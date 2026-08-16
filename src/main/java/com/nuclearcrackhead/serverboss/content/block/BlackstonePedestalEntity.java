@@ -1,42 +1,40 @@
 package com.nuclearcrackhead.serverboss.content.block;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.WritableBookContentComponent;
-import net.minecraft.component.type.WrittenBookContentComponent;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.WrittenBookItem;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.registry.RegistryWrapper;
-import net.minecraft.screen.LecternScreenHandler;
-import net.minecraft.screen.NamedScreenHandlerFactory;
-import net.minecraft.screen.PropertyDelegate;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.server.command.CommandOutput;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
-import net.minecraft.util.Clearable;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.entity.BlockEntity;
 import com.nuclearcrackhead.serverboss.registry.ModBlockEntityTypes;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ResolutionContext;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Clearable;
+import net.minecraft.world.Container;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.LecternMenu;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.WritableBookContent;
+import net.minecraft.world.item.component.WrittenBookContent;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
-public class BlackstonePedestalEntity extends BlockEntity implements Clearable, NamedScreenHandlerFactory {
-	public static final int field_31348 = 0;
-	public static final int field_31349 = 1;
-	public static final int field_31350 = 0;
-	public static final int field_31351 = 1;
-	private final Inventory inventory = new Inventory() {
+public class BlackstonePedestalEntity extends BlockEntity implements Clearable, MenuProvider {
+	private final Container bookAccess = new Container() {
 		@Override
-		public int size() {
+		public int getContainerSize() {
 			return 1;
 		}
 
@@ -46,88 +44,90 @@ public class BlackstonePedestalEntity extends BlockEntity implements Clearable, 
 		}
 
 		@Override
-		public ItemStack getStack(int slot) {
+		public ItemStack getItem(int slot) {
 			return slot == 0 ? BlackstonePedestalEntity.this.book : ItemStack.EMPTY;
 		}
 
 		@Override
-		public ItemStack removeStack(int slot, int amount) {
+		public ItemStack removeItem(int slot, int count) {
 			if (slot == 0) {
-				ItemStack itemStack = BlackstonePedestalEntity.this.book.split(amount);
+				ItemStack result = BlackstonePedestalEntity.this.book.split(count);
 				if (BlackstonePedestalEntity.this.book.isEmpty()) {
-					BlackstonePedestalEntity.this.onBookRemoved();
+					BlackstonePedestalEntity.this.onBookItemRemove();
 				}
 
-				return itemStack;
+				return result;
 			} else {
 				return ItemStack.EMPTY;
 			}
 		}
 
 		@Override
-		public ItemStack removeStack(int slot) {
+		public ItemStack removeItemNoUpdate(int slot) {
 			if (slot == 0) {
-				ItemStack itemStack = BlackstonePedestalEntity.this.book;
+				ItemStack prev = BlackstonePedestalEntity.this.book;
 				BlackstonePedestalEntity.this.book = ItemStack.EMPTY;
-				BlackstonePedestalEntity.this.onBookRemoved();
-				return itemStack;
+				BlackstonePedestalEntity.this.onBookItemRemove();
+				return prev;
 			} else {
 				return ItemStack.EMPTY;
 			}
 		}
 
 		@Override
-		public void setStack(int slot, ItemStack stack) {
+		public void setItem(int slot, ItemStack itemStack) {
 		}
 
 		@Override
-		public int getMaxCountPerStack() {
+		public int getMaxStackSize() {
 			return 1;
 		}
 
 		@Override
-		public void markDirty() {
-			BlackstonePedestalEntity.this.markDirty();
+		public void setChanged() {
+			BlackstonePedestalEntity.this.setChanged();
 		}
 
 		@Override
-		public boolean canPlayerUse(PlayerEntity player) {
-			return Inventory.canPlayerUse(BlackstonePedestalEntity.this, player) && BlackstonePedestalEntity.this.hasBook();
+		public boolean stillValid(Player player) {
+			return Container.stillValidBlockEntity(BlackstonePedestalEntity.this, player) && BlackstonePedestalEntity.this.hasBook();
 		}
 
 		@Override
-		public boolean isValid(int slot, ItemStack stack) {
+		public boolean canPlaceItem(int slot, ItemStack itemStack) {
 			return false;
 		}
 
 		@Override
-		public void clear() {
+		public void clearContent() {
 		}
 	};
-	private final PropertyDelegate propertyDelegate = new PropertyDelegate() {
+
+	private final ContainerData dataAccess = new ContainerData() {
 		@Override
-		public int get(int index) {
-			return index == 0 ? BlackstonePedestalEntity.this.currentPage : 0;
+		public int get(int dataId) {
+			return dataId == 0 ? BlackstonePedestalEntity.this.page : 0;
 		}
 
 		@Override
-		public void set(int index, int value) {
-			if (index == 0) {
-				BlackstonePedestalEntity.this.setCurrentPage(value);
+		public void set(int dataId, int value) {
+			if (dataId == 0) {
+				BlackstonePedestalEntity.this.setPage(value);
 			}
 		}
 
 		@Override
-		public int size() {
+		public int getCount() {
 			return 1;
 		}
 	};
-	ItemStack book = ItemStack.EMPTY;
-	int currentPage;
+
+	private ItemStack book = ItemStack.EMPTY;
+	private int page;
 	private int pageCount;
 
 	public BlackstonePedestalEntity(BlockPos pos, BlockState state) {
-		super(ModBlockEntityTypes.BLACKSTONE_PEDESTAL, pos, state);
+		super(ModBlockEntityTypes.BLACKSTONE_PEDESTAL.get(), pos, state);
 	}
 
 	public ItemStack getBook() {
@@ -135,117 +135,122 @@ public class BlackstonePedestalEntity extends BlockEntity implements Clearable, 
 	}
 
 	public boolean hasBook() {
-		return this.book.contains(DataComponentTypes.WRITABLE_BOOK_CONTENT) || this.book.contains(DataComponentTypes.WRITTEN_BOOK_CONTENT);
+		return this.book.has(DataComponents.WRITABLE_BOOK_CONTENT) || this.book.has(DataComponents.WRITTEN_BOOK_CONTENT);
 	}
 
 	public void setBook(ItemStack book) {
 		this.setBook(book, null);
 	}
 
-	void onBookRemoved() {
-		this.currentPage = 0;
+	private void onBookItemRemove() {
+		this.page = 0;
 		this.pageCount = 0;
-		BlackstonePedestal.setHasBook(null, this.getWorld(), this.getPos(), this.getCachedState(), false);
+		BlackstonePedestal.resetBookState(null, this.getLevel(), this.getBlockPos(), this.getBlockState(), false);
 	}
 
-	public void setBook(ItemStack book, @Nullable PlayerEntity player) {
+	public void setBook(ItemStack book, @Nullable Player player) {
 		this.book = this.resolveBook(book, player);
-		this.currentPage = 0;
+		this.page = 0;
 		this.pageCount = getPageCount(this.book);
-		this.markDirty();
+		this.setChanged();
 	}
 
-	void setCurrentPage(int currentPage) {
-		int i = MathHelper.clamp(currentPage, 0, this.pageCount - 1);
-		if (i != this.currentPage) {
-			this.currentPage = i;
-			this.markDirty();
-			BlackstonePedestal.setPowered(this.getWorld(), this.getPos(), this.getCachedState());
+	private void setPage(int page) {
+		int newPage = Mth.clamp(page, 0, this.pageCount - 1);
+		if (newPage != this.page) {
+			this.page = newPage;
+			this.setChanged();
+			BlackstonePedestal.signalPageChange(this.getLevel(), this.getBlockPos(), this.getBlockState());
 		}
 	}
 
-	public int getCurrentPage() {
-		return this.currentPage;
+	public int getPage() {
+		return this.page;
 	}
 
-	public int getComparatorOutput() {
-		float f = this.pageCount > 1 ? (float)this.getCurrentPage() / ((float)this.pageCount - 1.0F) : 1.0F;
-		return MathHelper.floor(f * 14.0F) + (this.hasBook() ? 1 : 0);
+	public int getRedstoneSignal() {
+		float pageProgress = this.pageCount > 1 ? this.getPage() / (this.pageCount - 1.0F) : 1.0F;
+		return Mth.floor(pageProgress * 14.0F) + (this.hasBook() ? 1 : 0);
 	}
 
-	private ItemStack resolveBook(ItemStack book, @Nullable PlayerEntity player) {
-		if (this.world instanceof ServerWorld serverWorld) {
-			WrittenBookItem.resolve(book, this.getCommandSource(player, serverWorld), player);
+	private ItemStack resolveBook(ItemStack book, @Nullable Player player) {
+		if (this.level instanceof ServerLevel serverLevel) {
+			ResolutionContext context = ResolutionContext.create(this.createCommandSourceStack(player, serverLevel));
+			WrittenBookContent.resolveForItem(book, context, this.level.registryAccess());
 		}
 
 		return book;
 	}
 
-	private ServerCommandSource getCommandSource(@Nullable PlayerEntity player, ServerWorld world) {
-		String string;
-		Text text;
+	private CommandSourceStack createCommandSourceStack(@Nullable Player player, ServerLevel level) {
+		String textName;
+		Component displayName;
 		if (player == null) {
-			string = "Lectern";
-			text = Text.literal("Lectern");
+			textName = "Lectern";
+			displayName = Component.literal("Lectern");
 		} else {
-			string = player.getName().getString();
-			text = player.getDisplayName();
+			textName = player.getPlainTextName();
+			displayName = player.getDisplayName();
 		}
 
-		Vec3d vec3d = Vec3d.ofCenter(this.pos);
-		return new ServerCommandSource(CommandOutput.DUMMY, vec3d, Vec2f.ZERO, world, 2, string, text, world.getServer(), player);
-	}
-
-	//@Override
-	public boolean copyItemDataRequiresOperator() {
-		return true;
+		Vec3 pos = Vec3.atCenterOf(this.worldPosition);
+		return new CommandSourceStack(
+			CommandSource.NULL, pos, Vec2.ZERO, level, LevelBasedPermissionSet.GAMEMASTER, textName, displayName, level.getServer(), player
+		);
 	}
 
 	@Override
-	protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
-		super.readNbt(nbt, registries);
-		if (nbt.contains("Book", NbtElement.COMPOUND_TYPE)) {
-			this.book = this.resolveBook((ItemStack)ItemStack.fromNbt(registries, nbt.getCompound("Book")).orElse(ItemStack.EMPTY), null);
-		} else {
-			this.book = ItemStack.EMPTY;
-		}
-
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		this.book = input.read("Book", ItemStack.CODEC).map(book -> this.resolveBook(book, null)).orElse(ItemStack.EMPTY);
 		this.pageCount = getPageCount(this.book);
-		this.currentPage = MathHelper.clamp(nbt.getInt("Page"), 0, this.pageCount - 1);
+		this.page = Mth.clamp(input.getIntOr("Page", 0), 0, this.pageCount - 1);
 	}
 
 	@Override
-	protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
-		super.writeNbt(nbt, registries);
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
 		if (!this.getBook().isEmpty()) {
-			nbt.put("Book", this.getBook().toNbt(registries));
-			nbt.putInt("Page", this.currentPage);
+			output.store("Book", ItemStack.CODEC, this.getBook());
+			output.putInt("Page", this.page);
 		}
 	}
 
 	@Override
-	public void clear() {
+	public void clearContent() {
 		this.setBook(ItemStack.EMPTY);
 	}
 
 	@Override
-	public ScreenHandler createMenu(int i, PlayerInventory playerInventory, PlayerEntity playerEntity) {
-		return new LecternScreenHandler(i, this.inventory, this.propertyDelegate);
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		if (state.getValue(BlackstonePedestal.HAS_BOOK) && this.level != null) {
+			Direction direction = state.getValue(BlackstonePedestal.FACING);
+			ItemStack book = this.getBook().copy();
+			float xo = 0.25F * direction.getStepX();
+			float zo = 0.25F * direction.getStepZ();
+			ItemEntity entity = new ItemEntity(this.level, pos.getX() + 0.5 + xo, pos.getY() + 1, pos.getZ() + 0.5 + zo, book);
+			entity.setDefaultPickUpDelay();
+			this.level.addFreshEntity(entity);
+		}
 	}
 
 	@Override
-	public Text getDisplayName() {
-		return Text.translatable("container.lectern");
+	public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
+		return new LecternMenu(containerId, this.bookAccess, this.dataAccess);
 	}
 
-	private static int getPageCount(ItemStack stack) {
-		WrittenBookContentComponent writtenBookContentComponent = stack.get(DataComponentTypes.WRITTEN_BOOK_CONTENT);
-		if (writtenBookContentComponent != null) {
-			return writtenBookContentComponent.pages().size();
-		} else {
-			WritableBookContentComponent writableBookContentComponent = stack.get(DataComponentTypes.WRITABLE_BOOK_CONTENT);
-			return writableBookContentComponent != null ? writableBookContentComponent.pages().size() : 0;
+	@Override
+	public Component getDisplayName() {
+		return Component.translatable("container.lectern");
+	}
+
+	private static int getPageCount(ItemStack book) {
+		WrittenBookContent writtenContent = book.get(DataComponents.WRITTEN_BOOK_CONTENT);
+		if (writtenContent != null) {
+			return writtenContent.pages().size();
 		}
+
+		WritableBookContent writableContent = book.get(DataComponents.WRITABLE_BOOK_CONTENT);
+		return writableContent != null ? writableContent.pages().size() : 0;
 	}
 }
-

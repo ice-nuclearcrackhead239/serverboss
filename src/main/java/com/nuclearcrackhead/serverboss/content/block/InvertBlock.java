@@ -1,37 +1,32 @@
 package com.nuclearcrackhead.serverboss.content.block;
 
 import com.mojang.serialization.MapCodec;
-import net.minecraft.block.BlockRenderType;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.BlockWithEntity;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.util.math.BlockPos;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 
-import java.util.function.Supplier;
+public class InvertBlock extends BaseEntityBlock {
+	public static final MapCodec<InvertBlock> CODEC = simpleCodec(InvertBlock::new);
 
-public class InvertBlock<E extends BlockEntity> extends BlockWithEntity {
-    //public static final Direction FACING = NORTH;
-    protected final Supplier<BlockEntityType<? extends E>> entityTypeRetriever;
+	public InvertBlock(BlockBehaviour.Properties properties) {
+		super(properties);
+	}
 
-    public InvertBlock(Settings settings, Supplier<BlockEntityType<? extends E>> entityTypeRetriever) {
-        super(settings);
-        this.entityTypeRetriever = entityTypeRetriever;
-    }
+	@Override
+	public MapCodec<InvertBlock> codec() {
+		return CODEC;
+	}
 
-    @Override
-    protected MapCodec<? extends BlockWithEntity> getCodec() {
-        return null;
-    }
+	@Override
+	public RenderShape getRenderShape(BlockState state) {
+		return RenderShape.INVISIBLE;
+	}
 
-    @Override
-    protected BlockRenderType getRenderType(BlockState state) {
-        return BlockRenderType.INVISIBLE;
-    }
-
-    @Override
-    public @Nullable BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
-        return new InvertBlockEntity(pos, state);
-    }
+	@Override
+	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+		return new InvertBlockEntity(pos, state);
+	}
 }

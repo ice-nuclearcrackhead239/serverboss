@@ -1,68 +1,57 @@
 package com.nuclearcrackhead.serverboss.content.block;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.FacingBlock;
-import net.minecraft.block.enums.Orientation;
-import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.recipe.RecipeCache;
-import net.minecraft.state.StateManager;
-import net.minecraft.state.property.EnumProperty;
-import net.minecraft.state.property.Properties;
-import net.minecraft.state.property.Property;
-import net.minecraft.util.BlockMirror;
-import net.minecraft.util.BlockRotation;
-import net.minecraft.util.math.Direction;
-
-import net.minecraft.block.enums.Orientation;
-
-import static net.minecraft.state.property.Properties.ORIENTATION;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.Direction;
+import net.minecraft.core.FrontAndTop;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 
 public class WasteBarrel extends Block {
-    private static final EnumProperty<Orientation> ORIENTATION;
+	public static final MapCodec<WasteBarrel> CODEC = simpleCodec(WasteBarrel::new);
 
-    public WasteBarrel(Settings settings) {
-        super(settings);
-        this.setDefaultState((BlockState)((BlockState)((BlockState)((BlockState)this.stateManager.getDefaultState()).with(ORIENTATION, Orientation.NORTH_UP))));
-    }
+	private static final EnumProperty<FrontAndTop> ORIENTATION = BlockStateProperties.ORIENTATION;
 
-    public BlockState getPlacementState(ItemPlacementContext ctx) {
-        Direction direction = ctx.getPlayerLookDirection().getOpposite();
-        Direction var10000;
-        switch (direction) {
-            case DOWN:
-                var10000 = ctx.getHorizontalPlayerFacing().getOpposite();
-                break;
-            case UP:
-                var10000 = ctx.getHorizontalPlayerFacing();
-                break;
-            case NORTH:
-            case SOUTH:
-            case WEST:
-            case EAST:
-                var10000 = Direction.UP;
-                break;
-            default:
-                throw new MatchException((String)null, (Throwable)null);
-        }
+	public WasteBarrel(BlockBehaviour.Properties properties) {
+		super(properties);
+		this.registerDefaultState(this.stateDefinition.any().setValue(ORIENTATION, FrontAndTop.NORTH_UP));
+	}
 
-        Direction direction2 = var10000;
-        return (BlockState)((BlockState)this.getDefaultState().with(ORIENTATION, Orientation.byDirections(direction, direction2)));
-    }
+	@Override
+	public MapCodec<WasteBarrel> codec() {
+		return CODEC;
+	}
 
-    protected BlockState rotate(BlockState state, BlockRotation rotation) {
-        return (BlockState)state.with(ORIENTATION, rotation.getDirectionTransformation().mapJigsawOrientation((Orientation)state.get(ORIENTATION)));
-    }
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context) {
+		Direction front = context.getNearestLookingDirection().getOpposite();
+		Direction top;
+		switch (front) {
+			case DOWN -> top = context.getHorizontalDirection().getOpposite();
+			case UP -> top = context.getHorizontalDirection();
+			default -> top = Direction.UP;
+		}
+		return this.defaultBlockState().setValue(ORIENTATION, FrontAndTop.fromFrontAndTop(front, top));
+	}
 
-    protected BlockState mirror(BlockState state, BlockMirror mirror) {
-        return (BlockState)state.with(ORIENTATION, mirror.getDirectionTransformation().mapJigsawOrientation((Orientation)state.get(ORIENTATION)));
-    }
+	@Override
+	protected BlockState rotate(BlockState state, Rotation rotation) {
+		return state.setValue(ORIENTATION, rotation.rotation().rotate(state.getValue(ORIENTATION)));
+	}
 
-    protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
-        builder.add(new Property[]{ORIENTATION});
-    }
+	@Override
+	protected BlockState mirror(BlockState state, Mirror mirror) {
+		return state.setValue(ORIENTATION, mirror.rotation().rotate(state.getValue(ORIENTATION)));
+	}
 
-    static {
-        ORIENTATION = Properties.ORIENTATION;
-    }
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(ORIENTATION);
+	}
 }
