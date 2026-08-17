@@ -34,6 +34,7 @@ public class SVBCR {
 		ModItems.init(bus);
 		ModScreenHandlers.init(bus);
 		ModItemGroups.init(bus);
+		ModEntities.init(bus);
 		bus.addListener(ModPackets::register);
 		bus.addListener(ModItemGroups::addCreative);
 		bus.addListener(SVBCR::registerPackFinders);

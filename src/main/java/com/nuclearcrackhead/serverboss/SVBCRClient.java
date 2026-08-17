@@ -7,7 +7,9 @@ import com.nuclearcrackhead.serverboss.content.block.SpaceBlockEntityRenderer;
 import com.nuclearcrackhead.serverboss.content.particle.BounceParticle;
 import com.nuclearcrackhead.serverboss.content.particle.SoaringParticle;
 import com.nuclearcrackhead.serverboss.content.screen.RoomBlockScreen;
+import com.nuclearcrackhead.serverboss.content.entity.BasicBulletRenderer;
 import com.nuclearcrackhead.serverboss.registry.ModBlockEntityTypes;
+import com.nuclearcrackhead.serverboss.registry.ModEntities;
 import com.nuclearcrackhead.serverboss.registry.ModBlocks;
 import com.nuclearcrackhead.serverboss.registry.ModFluids;
 import com.nuclearcrackhead.serverboss.registry.ModParticles;
@@ -46,6 +48,8 @@ public class SVBCRClient {
 		event.registerBlockEntityRenderer(ModBlockEntityTypes.SPACE_BLOCK_ENTITY.get(), SpaceBlockEntityRenderer::new);
 		event.registerBlockEntityRenderer(ModBlockEntityTypes.INVERT_BLOCK_ENTITY.get(), InvertBlockEntityRenderer::new);
 		event.registerBlockEntityRenderer(ModBlockEntityTypes.ROOM_BLOCK.get(), context -> new BlockEntityWithBoundingBoxRenderer());
+
+		event.registerEntityRenderer(ModEntities.BASIC_BULLET_TYPE.get(), BasicBulletRenderer::new);
 	}
 
 	@SubscribeEvent
@@ -53,6 +57,7 @@ public class SVBCRClient {
 		event.registerLayerDefinition(RdTreeEntityRenderer.LAYER, RdTreeEntityRenderer::getLayerDefinition);
 		event.registerLayerDefinition(SpaceBlockEntityRenderer.LAYER, SpaceBlockEntityRenderer::getLayerDefinition);
 		event.registerLayerDefinition(InvertBlockEntityRenderer.LAYER, InvertBlockEntityRenderer::getLayerDefinition);
+		event.registerLayerDefinition(BasicBulletRenderer.LAYER, BasicBulletRenderer::createBodyLayer);
 	}
 
 	@SubscribeEvent
