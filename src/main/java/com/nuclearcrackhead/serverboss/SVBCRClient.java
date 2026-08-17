@@ -3,7 +3,6 @@ package com.nuclearcrackhead.serverboss;
 import com.nuclearcrackhead.serverboss.content.block.BlackstonePedestalEntityRenderer;
 import com.nuclearcrackhead.serverboss.content.block.InvertBlockEntityRenderer;
 import com.nuclearcrackhead.serverboss.content.block.RdTreeEntityRenderer;
-import com.nuclearcrackhead.serverboss.content.block.RoomBlockEntityRenderer;
 import com.nuclearcrackhead.serverboss.content.block.SpaceBlockEntityRenderer;
 import com.nuclearcrackhead.serverboss.content.particle.BounceParticle;
 import com.nuclearcrackhead.serverboss.content.particle.SoaringParticle;
@@ -18,6 +17,7 @@ import net.minecraft.client.color.block.BlockTintSources;
 import net.minecraft.client.particle.FlameParticle;
 import net.minecraft.client.particle.SoulParticle;
 import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.renderer.blockentity.BlockEntityWithBoundingBoxRenderer;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -45,7 +45,7 @@ public class SVBCRClient {
 		event.registerBlockEntityRenderer(ModBlockEntityTypes.RD_TREE.get(), RdTreeEntityRenderer::new);
 		event.registerBlockEntityRenderer(ModBlockEntityTypes.SPACE_BLOCK_ENTITY.get(), SpaceBlockEntityRenderer::new);
 		event.registerBlockEntityRenderer(ModBlockEntityTypes.INVERT_BLOCK_ENTITY.get(), InvertBlockEntityRenderer::new);
-		event.registerBlockEntityRenderer(ModBlockEntityTypes.ROOM_BLOCK.get(), RoomBlockEntityRenderer::new);
+		event.registerBlockEntityRenderer(ModBlockEntityTypes.ROOM_BLOCK.get(), context -> new BlockEntityWithBoundingBoxRenderer());
 	}
 
 	@SubscribeEvent

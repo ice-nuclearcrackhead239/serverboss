@@ -32,6 +32,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.entity.BoundingBoxRenderable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,7 +40,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public class RoomBlockEntity extends BlockEntity implements MenuProvider {
+public class RoomBlockEntity extends BlockEntity implements MenuProvider, BoundingBoxRenderable {
 	public String roomName = "";
 	public String mobList = "";
 	public String forceFieldList = "";
@@ -394,6 +395,18 @@ public class RoomBlockEntity extends BlockEntity implements MenuProvider {
 
 				safePlayers.add(player.getUUID());
 			}
+		}
+	}
+
+	public BoundingBoxRenderable.RenderableBox getRenderableBox() {
+		return new BoundingBoxRenderable.RenderableBox(offset, size);
+	}
+ 
+	public BoundingBoxRenderable.Mode renderMode() {
+		if (showBoundingBox) {
+			return BoundingBoxRenderable.Mode.BOX;
+		} else {
+			return BoundingBoxRenderable.Mode.NONE;
 		}
 	}
 
